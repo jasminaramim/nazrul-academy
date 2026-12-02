@@ -998,7 +998,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateHome, 
           )}
 
           {/* ===================== TAB EMAIL LOGS & DELIVERY ===================== */}
-          {activeTab === 'reunions' && <ReunionTab />}
+          {activeTab === 'reunions' && (
+            <ReunionTab
+              globalConfig={globalConfig}
+              setGlobalConfig={setGlobalConfig}
+              flashMessage={flashMessage}
+              loadAllData={loadAllData}
+            />
+          )}
           {activeTab === 'emails' && (
             <EmailLogsTab flashMessage={flashMessage} />
           )}

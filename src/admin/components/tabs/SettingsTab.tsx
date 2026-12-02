@@ -4,6 +4,7 @@ import { GlobalConfig, HeroSlide, TeacherMessage, StatsData, CustomStatItem, Stu
 import { BdtIcon } from '../../../shared/components/BdtIcon';
 import { ImageUploader } from '../../../shared/components/ImageUploader';
 import { StudentCardTemplate } from '../StudentCardTemplate';
+import { RegistrationControlCard } from '../RegistrationControlCard';
 
 import { Save, Database, CreditCard, Loader2 } from 'lucide-react';
 
@@ -178,6 +179,14 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({ globalConfig, setGloba
                   </button>
                 </div>
               </div>
+
+              {/* Registration Online/Offline Control */}
+              <RegistrationControlCard
+                globalConfig={globalConfig}
+                setGlobalConfig={setGlobalConfig}
+                flashMessage={flashMessage}
+                loadAllData={loadAllData}
+              />
 
               {/* Registration & Fee Config */}
               <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs space-y-4">

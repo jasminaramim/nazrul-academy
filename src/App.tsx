@@ -279,6 +279,8 @@ function MainAppContent() {
         {/* 2. REGISTRATION PAGE (নিবন্ধন) */}
         {currentPage === 'register' && (
           <RegistrationPage
+            initialConfig={globalConfig}
+            onOpenStatusModal={() => setIsStatusModalOpen(true)}
             onSuccessNavigate={(page) => {
               fetchData();
               handleNavigate(page);

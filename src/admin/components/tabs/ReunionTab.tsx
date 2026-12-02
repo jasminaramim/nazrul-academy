@@ -1,10 +1,24 @@
 import React, { useState, useEffect } from 'react';
 import { Reunion } from '../../../shared/types';
 import { apiService } from '../../../shared/services/api';
+import { RegistrationControlCard } from '../RegistrationControlCard';
 import Swal from 'sweetalert2';
 
-export const ReunionTab: React.FC = () => {
+interface ReunionTabProps {
+  globalConfig?: any;
+  setGlobalConfig?: (cfg: any) => void;
+  flashMessage?: (msg: string, isError?: boolean) => void;
+  loadAllData?: () => void;
+}
+
+export const ReunionTab: React.FC<ReunionTabProps> = ({
+  globalConfig: externalConfig,
+  setGlobalConfig: externalSetConfig,
+  flashMessage,
+  loadAllData,
+}) => {
   const [reunions, setReunions] = useState<Reunion[]>([]);
+  const [localConfig, setLocalConfig] = useState<any>(externalConfig || null);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [formData, setFormData] = useState<Partial<Reunion>>({
@@ -13,8 +27,14 @@ export const ReunionTab: React.FC = () => {
     isActive: false,
   });
 
+  const activeConfig = externalConfig ?? localConfig;
+  const updateConfig = externalSetConfig ?? setLocalConfig;
+
   useEffect(() => {
     loadReunions();
+    if (!externalConfig) {
+      apiService.getGlobalConfig().then((res) => setLocalConfig(res));
+    }
   }, []);
 
   const loadReunions = async () => {
@@ -91,7 +111,18 @@ export const ReunionTab: React.FC = () => {
   };
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
+    <div className="space-y-6">
+      {/* Online & Offline Registration Control Card */}
+      {activeConfig && (
+        <RegistrationControlCard
+          globalConfig={activeConfig}
+          setGlobalConfig={updateConfig}
+          flashMessage={flashMessage}
+          loadAllData={loadAllData}
+        />
+      )}
+
+      <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
       <div className="flex justify-between items-center mb-8">
         <div>
           <h2 className="text-2xl font-bold text-slate-800">পুনর্মিলনী ইভেন্টসমূহ</h2>
@@ -233,6 +264,7 @@ export const ReunionTab: React.FC = () => {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 };

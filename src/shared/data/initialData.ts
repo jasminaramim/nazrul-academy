@@ -29,6 +29,8 @@ export const initialGlobalConfig: GlobalConfig = {
   facebookUrl: 'https://facebook.com/trishalnazrulacademy',
   youtubeUrl: 'https://youtube.com',
   registrationOpen: true,
+  offlineRegistrationOpen: true,
+  offlineRegistrationInfo: 'ত্রিশাল সরকারি নজরুল একাডেমি অ্যালামনাই বুথ / নির্ধারিত প্রতিনিধির মাধ্যমে সরাসরি অফলাইনে নিবন্ধন সম্পন্ন করতে পারবেন।',
   feeOldBatch: 1500,
   feeNewBatch: 1000,
   maxRegistrations: 8000,

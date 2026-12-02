@@ -219,6 +219,8 @@ export interface GlobalConfig {
   cardQuote?: string;
   cardFooterText?: string;
   registrationOpen: boolean;
+  offlineRegistrationOpen?: boolean;
+  offlineRegistrationInfo?: string;
   magazinePdfUrl?: string;
   feeOldBatch?: number;
   feeNewBatch?: number;

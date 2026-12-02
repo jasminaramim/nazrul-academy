@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { UserPlus, CheckCircle2, Droplet, MapPin, Briefcase, Phone, Mail, Shirt, Users, AlertCircle, ArrowRight, CreditCard, Copy, Check, Building2, AlertTriangle, Sparkles, ShieldCheck, Lock, Send, RefreshCw } from 'lucide-react';
+import { UserPlus, CheckCircle2, Droplet, MapPin, Briefcase, Phone, Mail, Shirt, Users, AlertCircle, ArrowRight, CreditCard, Copy, Check, Building2, AlertTriangle, Sparkles, ShieldCheck, Lock, Send, RefreshCw, Store, CalendarX2, Home, Search } from 'lucide-react';
 import { useAuth } from '../../shared/context/AuthContext';
 import { ImageUploader } from '../../shared/components/ImageUploader';
 import { apiService } from '../../shared/services/api';
@@ -9,12 +9,18 @@ import { PaymentLimitModal } from '../../shared/components/PaymentLimitModal';
 
 interface RegistrationPageProps {
   onSuccessNavigate: (page: string) => void;
+  initialConfig?: any;
+  onOpenStatusModal?: () => void;
 }
 
-export const RegistrationPage: React.FC<RegistrationPageProps> = ({ onSuccessNavigate }) => {
+export const RegistrationPage: React.FC<RegistrationPageProps> = ({
+  onSuccessNavigate,
+  initialConfig,
+  onOpenStatusModal,
+}) => {
   const { register } = useAuth();
 
-  const [config, setConfig] = useState<any>(null);
+  const [config, setConfig] = useState<any>(initialConfig || null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [limitModal, setLimitModal] = useState<{ isOpen: boolean; methodName: string; methodId: string } | null>(null);
   const [imageAlertModal, setImageAlertModal] = useState(false);
@@ -44,6 +50,11 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({ onSuccessNav
   const turnstileWidgetIdRef = useRef<string | null>(null);
 
   useEffect(() => {
+    if (config?.registrationOpen === false) {
+      turnstileWidgetIdRef.current = null;
+      return;
+    }
+
     const siteKey = (import.meta as any).env?.VITE_CLOUDFLARE_TURNSTILE_SITE_KEY || '0x4AAAAAAFtEBOpuiQ60Vb6U';
     
     const renderWidget = () => {
@@ -76,7 +87,7 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({ onSuccessNav
       }, 300);
       return () => clearInterval(interval);
     }
-  }, []);
+  }, [config?.registrationOpen]);
 
   const handleSendOtp = async () => {
     if (!formData.email || !formData.email.includes('@')) {
@@ -506,6 +517,184 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({ onSuccessNav
             >
               হোমে ফিরে যান
             </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Registration closed empty state (when admin disables online registration)
+  if (config && config.registrationOpen === false) {
+    const isOfflineRunning = config.offlineRegistrationOpen !== false;
+    const offlineMessage =
+      config.offlineRegistrationInfo?.trim() ||
+      'ত্রিশাল সরকারি নজরুল একাডেমি অ্যালামনাই বুথ / নির্ধারিত প্রতিনিধির মাধ্যমে সরাসরি অফলাইনে নিবন্ধন সম্পন্ন করতে পারবেন।';
+
+    return (
+      <div className="py-14 px-4 bg-gradient-to-b from-slate-50 via-white to-slate-50 min-h-[82vh] flex items-center justify-center">
+        <div className="max-w-2xl w-full bg-white rounded-3xl border border-slate-200/90 shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-300">
+          {/* Top Accent Strip */}
+          <div
+            className={`h-2 w-full ${
+              isOfflineRunning
+                ? 'bg-gradient-to-r from-[#CA0000] via-amber-500 to-[#00732A]'
+                : 'bg-gradient-to-r from-red-600 via-rose-500 to-slate-400'
+            }`}
+          />
+
+          <div className="p-7 sm:p-10 text-center space-y-6">
+            {/* Status Badges */}
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-1.5 rounded-full bg-red-50 text-[#CA0000] border border-red-200">
+                <Lock className="w-3.5 h-3.5" />
+                অনলাইন নিবন্ধন বন্ধ রয়েছে
+              </span>
+              {isOfflineRunning ? (
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-1.5 rounded-full bg-emerald-50 text-[#00732A] border border-emerald-200">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                  অফলাইন নিবন্ধন চলমান
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-1.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                  অফলাইন নিবন্ধনও বন্ধ
+                </span>
+              )}
+            </div>
+
+            {/* Hero Illustration Icon */}
+            <div className="relative mx-auto w-20 h-20 flex items-center justify-center">
+              <div
+                className={`absolute inset-0 rounded-full blur-xl opacity-25 ${
+                  isOfflineRunning ? 'bg-emerald-500' : 'bg-red-500'
+                }`}
+              />
+              <div
+                className={`relative w-20 h-20 rounded-2xl flex items-center justify-center border shadow-sm ${
+                  isOfflineRunning
+                    ? 'bg-gradient-to-br from-emerald-50 to-amber-50 border-emerald-200 text-[#00732A]'
+                    : 'bg-gradient-to-br from-red-50 to-slate-100 border-red-200 text-[#CA0000]'
+                }`}
+              >
+                {isOfflineRunning ? (
+                  <Store className="w-10 h-10" />
+                ) : (
+                  <CalendarX2 className="w-10 h-10" />
+                )}
+              </div>
+            </div>
+
+            {/* Title & Description */}
+            <div className="space-y-2.5 max-w-lg mx-auto">
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 leading-snug">
+                {isOfflineRunning
+                  ? 'অনলাইন নিবন্ধন বর্তমানে বন্ধ রয়েছে'
+                  : 'নিবন্ধন কার্যক্রম বর্তমানে বন্ধ রয়েছে'}
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-medium">
+                {isOfflineRunning
+                  ? 'ওয়েবসাইটের মাধ্যমে অনলাইন নিবন্ধন আপাতত বন্ধ করা হয়েছে। তবে আগ্রহী প্রাক্তন শিক্ষার্থীরা এখনো সরাসরি অফলাইনের মাধ্যমে নিবন্ধন সম্পন্ন করতে পারবেন।'
+                  : 'পুনর্মিলনী উৎসবের অনলাইন ও অফলাইন সকল নিবন্ধন প্রক্রিয়া আপাতত বন্ধ রয়েছে। পরবর্তী ঘোষণা বা তথ্যের জন্য আমাদের সাথেই থাকুন।'}
+              </p>
+            </div>
+
+            {/* Offline Registration Details Box */}
+            {isOfflineRunning && (
+              <div className="bg-gradient-to-br from-emerald-50/90 to-teal-50/50 border border-emerald-200 rounded-2xl p-5 text-left space-y-3.5 shadow-2xs">
+                <div className="flex items-center gap-2 text-sm font-extrabold text-[#00732A]">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <span>অফলাইন নিবন্ধন চলমান — কীভাবে নিবন্ধন করবেন?</span>
+                </div>
+                <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                  {offlineMessage}
+                </p>
+
+                {(config.address || config.contactPhone1 || config.contactPhone2) && (
+                  <div className="pt-3 border-t border-emerald-200/70 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                    {config.address && (
+                      <div className="flex items-start gap-2 text-slate-700 sm:col-span-2">
+                        <MapPin className="w-4 h-4 text-[#00732A] shrink-0 mt-0.5" />
+                        <span className="font-medium">{config.address}</span>
+                      </div>
+                    )}
+                    {config.contactPhone1 && (
+                      <a
+                        href={`tel:${config.contactPhone1}`}
+                        className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white border border-emerald-200/80 text-slate-800 hover:border-emerald-400 transition-colors font-mono font-bold"
+                      >
+                        <Phone className="w-3.5 h-3.5 text-[#00732A] shrink-0" />
+                        <span>{config.contactPhone1}</span>
+                      </a>
+                    )}
+                    {config.contactPhone2 && (
+                      <a
+                        href={`tel:${config.contactPhone2}`}
+                        className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white border border-emerald-200/80 text-slate-800 hover:border-emerald-400 transition-colors font-mono font-bold"
+                      >
+                        <Phone className="w-3.5 h-3.5 text-[#00732A] shrink-0" />
+                        <span>{config.contactPhone2}</span>
+                      </a>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Contact hint when both online & offline are closed */}
+            {!isOfflineRunning && (config.contactPhone1 || config.contactPhone2) && (
+              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-wrap items-center justify-center gap-3 text-xs text-slate-600">
+                <span className="font-semibold">জরুরি যোগাযোগ:</span>
+                {config.contactPhone1 && (
+                  <a
+                    href={`tel:${config.contactPhone1}`}
+                    className="inline-flex items-center gap-1.5 font-mono font-bold text-slate-800 hover:text-[#00732A]"
+                  >
+                    <Phone className="w-3.5 h-3.5 text-[#00732A]" />
+                    {config.contactPhone1}
+                  </a>
+                )}
+                {config.contactPhone2 && (
+                  <a
+                    href={`tel:${config.contactPhone2}`}
+                    className="inline-flex items-center gap-1.5 font-mono font-bold text-slate-800 hover:text-[#00732A]"
+                  >
+                    <Phone className="w-3.5 h-3.5 text-[#00732A]" />
+                    {config.contactPhone2}
+                  </a>
+                )}
+              </div>
+            )}
+
+            {/* Helpful Navigation Actions */}
+            <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+              {onOpenStatusModal && (
+                <button
+                  type="button"
+                  onClick={onOpenStatusModal}
+                  className="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-[#00732A] bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-colors cursor-pointer flex items-center gap-2"
+                >
+                  <Search className="w-4 h-4" />
+                  <span>স্ট্যাটাস চেক করুন</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => onSuccessNavigate('alumni')}
+                className="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#00732A] hover:bg-[#005c21] shadow-md transition-colors cursor-pointer flex items-center gap-2"
+              >
+                <Users className="w-4 h-4" />
+                <span>অ্যালামনাই তালিকা দেখুন</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onSuccessNavigate('home')}
+                className="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer flex items-center gap-2"
+              >
+                <Home className="w-4 h-4" />
+                <span>হোমে ফিরে যান</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
