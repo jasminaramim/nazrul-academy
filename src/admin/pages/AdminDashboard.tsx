@@ -966,7 +966,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateHome, 
         <div className="p-6 space-y-6 flex-1">
           {/* ===================== TAB 1: OVERVIEW ===================== */}
           {activeTab === 'overview' && <OverviewTab heroSlides={heroSlides} statsData={statsData} students={students} finance={finance}
-          globalFinance={globalFinance} notices={notices} setActiveTab={setActiveTab} reunions={reunions} />}
+          globalFinance={globalFinance} notices={notices} setActiveTab={setActiveTab} reunions={reunions} globalConfig={globalConfig} flashMessage={flashMessage} />}
 
           {/* ===================== TAB 2: HERO SLIDER ===================== */}
           {activeTab === 'hero' && <HeroTab heroSlides={heroSlides} editingSlide={editingSlide} setEditingSlide={setEditingSlide} flashMessage={flashMessage} loadAllData={loadAllData} />}

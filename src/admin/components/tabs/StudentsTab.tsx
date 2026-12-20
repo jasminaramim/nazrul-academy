@@ -12,6 +12,7 @@ import { StudentDetailModal } from '../../../frontend/components/StudentDetailMo
 import { BatchDropdown } from '../../../shared/components/BatchDropdown';
 import * as htmlToImage from 'html-to-image';
 import { StudentCardTemplate } from '../StudentCardTemplate';
+import { useIdCardExporter } from '../BulkIdCardExporter';
 
 const TSHIRT_OPTIONS = [
   { value: 'S', label: 'S', description: 'Small - ৩৮"' },
@@ -51,14 +52,39 @@ export const StudentsTab: React.FC<StudentsTabProps> = ({ students, globalConfig
   const [viewingStudent, setViewingStudent] = useState<Student | null>(null);
   const [approvingStudent, setApprovingStudent] = useState<Student | null>(null);
   const [viewingCardStudent, setViewingCardStudent] = useState<Student | null>(null);
-  const [isDownloadingCard, setIsDownloadingCard] = useState(false);
   const [isApproving, setIsApproving] = useState(false);
   const [studentToDelete, setStudentToDelete] = useState<Student | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isSavingStudent, setIsSavingStudent] = useState(false);
   const [paymentMethodFilter, setPaymentMethodFilter] = useState('all');
   const cardRef = React.useRef<HTMLDivElement>(null);
-  const viewCardRef = React.useRef<HTMLDivElement>(null);
+
+  const {
+    downloadingSingleId,
+    isBulkExporting,
+    handleDownloadSingleCard,
+    handleBulkDownloadCards,
+    exporterOverlay,
+  } = useIdCardExporter({ globalConfig, flashMessage });
+
+  const filteredStudents = React.useMemo(() => {
+    return (students || []).filter((s: Student) => {
+      if (studentBatchFilter !== 'all' && s.batchType !== studentBatchFilter) return false;
+      if (paymentMethodFilter !== 'all' && s.paymentMethod?.toLowerCase() !== paymentMethodFilter.toLowerCase()) return false;
+      if (studentSearch) {
+        const q = studentSearch.toLowerCase();
+        return (
+          (s.name || '').toLowerCase().includes(q) ||
+          (s.nameEn && s.nameEn.toLowerCase().includes(q)) ||
+          (s.location && s.location.toLowerCase().includes(q)) ||
+          (s.batch && s.batch.toLowerCase().includes(q)) ||
+          (s.transactionId && s.transactionId.toLowerCase().includes(q)) ||
+          (s.id && s.id.toLowerCase().includes(q))
+        );
+      }
+      return true;
+    });
+  }, [students, studentBatchFilter, paymentMethodFilter, studentSearch]);
 
   const handleExportCSV = () => {
     if (!students || students.length === 0) {
@@ -145,7 +171,22 @@ export const StudentsTab: React.FC<StudentsTabProps> = ({ students, globalConfig
                   </select>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleBulkDownloadCards(filteredStudents)}
+                    disabled={isBulkExporting}
+                    className="flex items-center gap-1.5 px-3.5 py-2 bg-purple-50 text-purple-800 border border-purple-300 hover:bg-purple-100 rounded-xl text-xs font-bold transition shadow-xs shrink-0 cursor-pointer disabled:opacity-60"
+                    title="একটি ফোল্ডারে সকল শিক্ষার্থীর ছবি-সহ আইডি কার্ড ডাউনলোড করুন"
+                  >
+                    {isBulkExporting ? (
+                      <Loader2 className="w-4 h-4 text-purple-700 animate-spin" />
+                    ) : (
+                      <IdCard className="w-4 h-4 text-purple-700" />
+                    )}
+                    <span>সকল আইডি কার্ড (ZIP)</span>
+                  </button>
+
                   <button
                     type="button"
                     onClick={handleExportCSV}
@@ -203,23 +244,7 @@ export const StudentsTab: React.FC<StudentsTabProps> = ({ students, globalConfig
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {students
-                        .filter((s) => {
-                          if (studentBatchFilter !== 'all' && s.batchType !== studentBatchFilter) return false;
-                          if (paymentMethodFilter !== 'all' && s.paymentMethod?.toLowerCase() !== paymentMethodFilter.toLowerCase()) return false;
-                          if (studentSearch) {
-                            const q = studentSearch.toLowerCase();
-                            return (
-                              s.name.toLowerCase().includes(q) ||
-                              (s.nameEn && s.nameEn.toLowerCase().includes(q)) ||
-                              s.location.toLowerCase().includes(q) ||
-                              s.batch.toLowerCase().includes(q) ||
-                              (s.transactionId && s.transactionId.toLowerCase().includes(q))
-                            );
-                          }
-                          return true;
-                        })
-                        .map((s) => (
+                      {filteredStudents.map((s) => (
                           <tr key={s.id} className="hover:bg-slate-50">
                             <td className="px-4 py-3 flex items-center gap-2.5">
                               <img src={s.image} alt={s.name} className="w-8 h-8 rounded-full object-cover shrink-0 border" />
@@ -279,13 +304,27 @@ export const StudentsTab: React.FC<StudentsTabProps> = ({ students, globalConfig
                                 </button>
                               )}
                               {s.status === 'approved' && (
-                                <button
-                                  onClick={() => setViewingCardStudent(s)}
-                                  className="p-1.5 text-purple-600 hover:bg-purple-50 rounded"
-                                  title="আইডি কার্ড দেখুন"
-                                >
-                                  <IdCard className="w-3.5 h-3.5" />
-                                </button>
+                                <>
+                                  <button
+                                    onClick={() => setViewingCardStudent(s)}
+                                    className="p-1.5 text-purple-600 hover:bg-purple-50 rounded cursor-pointer"
+                                    title="আইডি কার্ড দেখুন"
+                                  >
+                                    <IdCard className="w-3.5 h-3.5" />
+                                  </button>
+                                  <button
+                                    onClick={() => handleDownloadSingleCard(s)}
+                                    disabled={downloadingSingleId === s.id}
+                                    className="p-1.5 text-emerald-700 hover:bg-emerald-50 rounded cursor-pointer disabled:opacity-50"
+                                    title="১-ক্লিকে আইডি কার্ড ডাউনলোড করুন (JPG)"
+                                  >
+                                    {downloadingSingleId === s.id ? (
+                                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                    ) : (
+                                      <Download className="w-3.5 h-3.5" />
+                                    )}
+                                  </button>
+                                </>
                               )}
                               <button
                                 onClick={() => setEditingStudent(s)}
@@ -877,32 +916,17 @@ export const StudentsTab: React.FC<StudentsTabProps> = ({ students, globalConfig
                   
                   <div className="w-[300px] h-[475px] relative overflow-hidden rounded-xl shadow-2xl border border-slate-200 bg-slate-50">
                     <div className="absolute top-0 left-0 transform scale-50 origin-top-left">
-                      <StudentCardTemplate ref={viewCardRef} student={viewingCardStudent} globalConfig={globalConfig} isAdminDownload={true} />
+                      <StudentCardTemplate student={viewingCardStudent} globalConfig={globalConfig} isAdminDownload={true} />
                     </div>
                   </div>
 
                   <div className="mt-8 flex gap-4 w-full px-8">
                     <button
-                      onClick={async () => {
-                        if (!viewCardRef.current) return;
-                        setIsDownloadingCard(true);
-                        try {
-                          const dataUrl = await htmlToImage.toJpeg(viewCardRef.current, { quality: 0.95, pixelRatio: 3 });
-                          const link = document.createElement('a');
-                          link.download = `ID_Card_${viewingCardStudent.id.replace('std-', '')}.jpg`;
-                          link.href = dataUrl;
-                          link.click();
-                          flashMessage('আইডি কার্ড ডাউনলোড শুরু হয়েছে');
-                        } catch (err: any) {
-                          alert('ডাউনলোড করতে সমস্যা হয়েছে: ' + err.message);
-                        } finally {
-                          setIsDownloadingCard(false);
-                        }
-                      }}
-                      disabled={isDownloadingCard}
-                      className="flex-1 py-3 px-4 rounded-xl font-bold text-white bg-[#00732A] hover:bg-[#005c21] transition-colors flex justify-center items-center gap-2 shadow-lg shadow-emerald-200 disabled:opacity-70 disabled:cursor-not-allowed"
+                      onClick={() => handleDownloadSingleCard(viewingCardStudent)}
+                      disabled={downloadingSingleId === viewingCardStudent.id}
+                      className="flex-1 py-3 px-4 rounded-xl font-bold text-white bg-[#00732A] hover:bg-[#005c21] transition-colors flex justify-center items-center gap-2 shadow-lg shadow-emerald-200 disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
                     >
-                      {isDownloadingCard ? (
+                      {downloadingSingleId === viewingCardStudent.id ? (
                         <>
                           <Loader2 className="w-5 h-5 animate-spin" />
                           প্রসেস হচ্ছে...
@@ -918,6 +942,8 @@ export const StudentsTab: React.FC<StudentsTabProps> = ({ students, globalConfig
                 </div>
               </div>
             )}
+
+            {exporterOverlay}
     </>
   );
 };

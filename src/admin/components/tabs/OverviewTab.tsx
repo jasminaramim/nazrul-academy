@@ -5,7 +5,8 @@ import { GlobalConfig, HeroSlide, TeacherMessage, StatsData, CustomStatItem, Stu
 import { BdtIcon } from '../../../shared/components/BdtIcon';
 import { ImageUploader } from '../../../shared/components/ImageUploader';
 
-import { Users, UserCheck, Sliders, Bell, Settings } from 'lucide-react';
+import { Users, UserCheck, Sliders, Bell, Settings, IdCard, Loader2 } from 'lucide-react';
+import { useIdCardExporter } from '../BulkIdCardExporter';
 
 interface OverviewTabProps {
   heroSlides: any;
@@ -15,11 +16,18 @@ interface OverviewTabProps {
   globalFinance: any;
   notices: any;
   setActiveTab: any;
+  reunions?: any;
+  globalConfig?: any;
+  flashMessage?: any;
 }
 
-export const OverviewTab: React.FC<OverviewTabProps> = ({ heroSlides, statsData, students, finance, globalFinance, notices, setActiveTab, reunions }) => {
+export const OverviewTab: React.FC<OverviewTabProps> = ({ heroSlides, statsData, students, finance, globalFinance, notices, setActiveTab, reunions, globalConfig, flashMessage }) => {
   const [selectedReunionId, setSelectedReunionId] = React.useState<string>('');
   const [activeFinance, setActiveFinance] = React.useState<any>(null);
+  const { isBulkExporting, handleBulkDownloadCards, exporterOverlay } = useIdCardExporter({
+    globalConfig,
+    flashMessage,
+  });
 
   React.useEffect(() => {
     const fetchFinance = async () => {
@@ -60,21 +68,38 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ heroSlides, statsData,
     <>
       
             <div className="space-y-6">
-      <div className="bg-white p-4 rounded-3xl border border-slate-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-4">
+      <div className="bg-white p-4 rounded-3xl border border-slate-100 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between mb-6 gap-4">
         <div>
           <h2 className="text-sm font-bold text-slate-800">ইভেন্ট নির্বাচন করুন</h2>
           <p className="text-xs text-slate-500 mt-0.5">নিবন্ধিত শিক্ষার্থী এবং নিবন্ধন থেকে আয় ফিল্টার করুন</p>
         </div>
-        <select
-          value={selectedReunionId}
-          onChange={(e) => setSelectedReunionId(e.target.value)}
-          className="px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-700 outline-none focus:border-[#00732A] focus:ring-2 focus:ring-[#00732A]/20 transition-all min-w-[250px]"
-        >
-          <option value="">সকল ইভেন্ট (Global)</option>
-          {reunions?.map((r: any) => (
-            <option key={r.id} value={r.id}>{r.title} ({r.year})</option>
-          ))}
-        </select>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => handleBulkDownloadCards(approvedStudents)}
+            disabled={isBulkExporting || approvedStudents.length === 0}
+            className="flex items-center gap-2 px-4 py-2.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold shadow-sm hover:shadow-md transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+            title="একটি ফোল্ডারে সকল শিক্ষার্থীর ছবি-সহ আইডি কার্ড ডাউনলোড করুন"
+          >
+            {isBulkExporting ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <IdCard className="w-4 h-4" />
+            )}
+            <span>সকল আইডি কার্ড ডাউনলোড ({toBengaliNumber(approvedStudents.length)} জন)</span>
+          </button>
+
+          <select
+            value={selectedReunionId}
+            onChange={(e) => setSelectedReunionId(e.target.value)}
+            className="px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-700 outline-none focus:border-[#00732A] focus:ring-2 focus:ring-[#00732A]/20 transition-all min-w-[230px]"
+          >
+            <option value="">সকল ইভেন্ট (Global)</option>
+            {reunions?.map((r: any) => (
+              <option key={r.id} value={r.id}>{r.title} ({r.year})</option>
+            ))}
+          </select>
+        </div>
       </div>
 
               {/* Stat Cards */}
@@ -302,7 +327,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ heroSlides, statsData,
                 </div>
               </div>
             </div>
-          
+            {exporterOverlay}
     </>
   );
 };
